@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Localizadores — Garantias para Apreensão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f13;
+    --surface: #13161c;
+    --surface2: #1a1e27;
+    --surface3: #21263200;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8a8f9e;
+    --text3: #555b6b;
+    --accent: #3b7ef8;
+    --accent-dim: rgba(59,126,248,0.15);
+    --accent-border: rgba(59,126,248,0.4);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --green-border: rgba(34,197,94,0.35);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.12);
+    --amber-border: rgba(245,158,11,0.35);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --red-border: rgba(239,68,68,0.35);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Sora', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,15,19,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .header-brand {
+    display: flex;
+    flex-direction: column;
+  }
+  .header-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .header-sub {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 1px;
+    letter-spacing: 0.04em;
+  }
+  .sync-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .sync-btn:hover { color: var(--text); border-color: var(--accent-border); }
+  .sync-btn svg { flex-shrink: 0; }
+  .sync-btn.loading { opacity: 0.6; pointer-events: none; }
+
+  /* ── KPIs ── */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .kpi {
+    background: var(--surface);
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .kpi:hover { background: var(--surface2); }
+  .kpi.active { background: var(--surface2); }
+  .kpi-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .kpi-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+  }
+  .kpi.total .kpi-value { color: var(--text); }
+  .kpi.danger .kpi-value { color: var(--red); }
+  .kpi.warn .kpi-value { color: var(--amber); }
+  .kpi.ok .kpi-value { color: var(--green); }
+
+  /* ── Search & Filters ── */
+  .search-area {
+    padding: 14px 16px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .search-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 0 10px 0 34px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input::placeholder { color: var(--text3); }
+  .search-input:focus { border-color: var(--accent-border); }
+  .estado-select {
+    height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 0 8px;
+    outline: none;
+    cursor: pointer;
+    min-width: 70px;
+  }
+  .estado-select:focus { border-color: var(--accent-border); }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .chip:hover { color: var(--text2); border-color: rgba(255,255,255,0.2); }
+  .chip.active { background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent); }
+  .chip.chip-red.active { background: var(--red-dim); border-color: var(--red-border); color: var(--red); }
+  .chip.chip-amber.active { background: var(--amber-dim); border-color: var(--amber-border); color: var(--amber); }
+  .chip.chip-green.active { background: var(--green-dim); border-color: var(--green-border); color: var(--green); }
+
+  /* ── Results ── */
+  .results-bar {
+    padding: 8px 16px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .results-bar span { color: var(--text2); }
+
+  /* ── Card List ── */
+  .card-list {
+    padding: 12px 12px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .case-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: fadeIn 0.2s ease both;
+  }
+  .case-card:hover {
+    background: var(--surface2);
+    border-color: var(--border2);
+    transform: translateY(-1px);
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .case-card.card-critico { border-left: 3px solid var(--red); }
+  .case-card.card-liminar { border-left: 3px solid var(--amber); }
+  .case-card.card-mandado { border-left: 3px solid var(--accent); }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+    flex: 1;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge-ativo { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-critico { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); }
+  .badge-encerrado { background: rgba(255,255,255,0.04); color: var(--text3); border: 1px solid var(--border2); }
+
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .placa-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    letter-spacing: 0.08em;
+  }
+  .meta-pill {
+    font-size: 11px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .meta-pill svg { flex-shrink: 0; }
+
+  .passagem-row {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+  .passagem-row strong { color: var(--text2); font-weight: 400; }
+
+  .card-status {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.4;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .status-tags {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .stag {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+  .stag-mandado-sim { background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); }
+  .stag-mandado-nao { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); }
+  .stag-chances { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber-border); }
+  .stag-mediacao { background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+  }
+
+  /* ── Detail Panel ── */
+  .detail-panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--bg);
+    overflow-y: auto;
+    animation: slideUp 0.22s ease both;
+  }
+  .detail-panel.open { display: block; }
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .detail-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(13,15,19,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s;
+  }
+  .back-btn:hover { color: var(--text); }
+  .detail-body { padding: 16px; }
+  .detail-name {
+    font-size: 17px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .detail-doc {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+
+  .detail-section {
+    margin-bottom: 20px;
+  }
+  .detail-section-title {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 6px 0;
+    gap: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .dl { font-size: 11px; color: var(--text3); flex-shrink: 0; min-width: 110px; }
+  .dv { font-size: 11px; color: var(--text2); text-align: right; word-break: break-word; flex: 1; }
+  .dv.highlight { color: var(--text); font-weight: 500; }
+  .dv.mono { font-family: var(--mono); font-size: 10px; }
+
+  .status-box {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 20px;
+  }
+  .status-box-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .status-box-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .status-box.status-critico { border-color: var(--red-border); background: var(--red-dim); }
+  .status-box.status-liminar { border-color: var(--amber-border); background: var(--amber-dim); }
+
+  .garantia-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+    margin-bottom: 12px;
+    font-family: var(--mono);
+  }
+
+  .edit-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-decoration: none;
+    margin-bottom: 8px;
+  }
+  .edit-link:hover { background: rgba(59,126,248,0.22); }
+
+  /* Loader */
+  .loader-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(13,15,19,0.8);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .loader-overlay.show { display: flex; }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-text { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+
+  /* Toast */
+  .toast {
+    display: none;
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    white-space: nowrap;
+    animation: fadeIn 0.2s ease;
+  }
+  .toast.show { display: block; }
+  .toast.toast-ok { border-color: var(--green-border); color: var(--green); }
+  .toast.toast-err { border-color: var(--red-border); color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="loader-overlay" id="loaderOverlay">
+  <div class="spinner"></div>
+  <div class="loader-text">Sincronizando planilha...</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-title">Localizadores</div>
+    <div class="header-sub">garantias · apreensão</div>
+  </div>
+  <button class="sync-btn" id="syncBtn" onclick="syncSheet()">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M14 8a6 6 0 1 1-1.5-4M14 2v4h-4"/>
+    </svg>
+    Sincronizar
+  </button>
+</header>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi total" onclick="setFilter('todos')">
+    <div class="kpi-value" id="kTotal">—</div>
+    <div class="kpi-label">Total<br>casos</div>
+  </div>
+  <div class="kpi danger" onclick="setFilter('acordo')">
+    <div class="kpi-value" id="kAcordo">—</div>
+    <div class="kpi-label">Acordo<br>descumprido</div>
+  </div>
+  <div class="kpi warn" onclick="setFilter('mandado')">
+    <div class="kpi-value" id="kMandado">—</div>
+    <div class="kpi-label">Mandado<br>expedido</div>
+  </div>
+  <div class="kpi ok" onclick="setFilter('mediacao')">
+    <div class="kpi-value" id="kMediacao">—</div>
+    <div class="kpi-label">Com<br>mediação</div>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="search-area">
+  <div class="search-row">
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="6.5" cy="6.5" r="4.5"/><path d="M11 11l3 3"/>
+      </svg>
+      <input class="search-input" id="searchInput" type="text"
+        placeholder="Nome, placa, caso, processo..."
+        oninput="applyFilters()">
+    </div>
+    <select class="estado-select" id="estadoSelect" onchange="applyFilters()">
+      <option value="">UF</option>
+    </select>
+  </div>
+  <div class="chips">
+    <button class="chip active" data-filter="todos" onclick="setFilter('todos')">Todos</button>
+    <button class="chip chip-red" data-filter="acordo" onclick="setFilter('acordo')">Acordo descumprido</button>
+    <button class="chip chip-amber" data-filter="mandado" onclick="setFilter('mandado')">Mandado expedido</button>
+    <button class="chip chip-amber" data-filter="liminar" onclick="setFilter('liminar')">Liminar deferida</button>
+    <button class="chip chip-green" data-filter="mediacao" onclick="setFilter('mediacao')">Com mediação</button>
+    <button class="chip" data-filter="aguardando" onclick="setFilter('aguardando')">Aguardando</button>
+  </div>
+</div>
+
+<!-- Results bar -->
+<div class="results-bar">
+  <div id="resultsCount">—</div>
+  <div id="lastSync">—</div>
+</div>
+
+<!-- Card list -->
+<div class="card-list" id="cardList"></div>
+
+<!-- Detail panel -->
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-header">
+    <button class="back-btn" onclick="closeDetail()">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M10 3L5 8l5 5"/>
+      </svg>
+      Voltar
+    </button>
+    <span id="detailBadge"></span>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<script>
+const SHEET_ID = '1PrmjMMnWKCjnDxHbbMtl_RIFOR7o4gbuTV0QYlnWBH4';
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`;
+
+let allData = [];
+let filteredData = [];
+let activeFilter = 'todos';
+let lastSyncTime = null;
+
+// ── Amostra de dados para funcionar offline ──
+const SAMPLE_DATA = [
+  {Caso:'3985379','LITIGATION ID':'604420',CONTRATO:'245083975','CONTATO MEDIAÇÃO?':'','NOME':'A.D.V.P. TRANSPORTE RODOVIARIO LTDA.',DOCUMENTO:'28.878.603/0001-00',GARANTIA:'Marca: SR, Modelo: SAO PEDRO SRFB 3E, Ano: 2020/2020, Cor: PRETA, RENAVAM: 1226057192, CHASSI: 9A9FB3154L9FF2055','TIPO DE GARANTIA':'SR',PLACA:'RKG0G47',PROCESSO:'0810281-09.2023.8.19.0054','DATA DA DISTRIBUIÇÃO':'09/05/2023','TEMPO EM MESES':'34',ESTADO:'RJ',LOCALIZADOR:'Jorge',CONTATO:'21 97239-8445','REGIÃO ATENDIDA':'Rio de Janeiro/RJ','ULTIMA PASSAGEM':'','DATA PASSAGEM':'','LOCALIZADOR 2':'','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Aguardando expedição de novo mandado','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Sim','DADOS REQUERIMENTO':'5036565-17.2025.8.13.0145 - Juiz de Fora/MG','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'3973675','LITIGATION ID':'792814',CONTRATO:'3697115916','CONTATO MEDIAÇÃO?':'SIM','NOME':'AECIO JOAO MARCOS REIS SILVA',DOCUMENTO:'037.193.601-21',GARANTIA:'Marca: BMW, Modelo: 320I M SPORT FLEX, Ano: 2023/2023, Cor: CINZA, RENAVAM: 01335736082, CHASSI: 98M30FV08P4017284','TIPO DE GARANTIA':'Veículo',PLACA:'SDI0D20',PROCESSO:'5284302-34.2025.8.09.0051','DATA DA DISTRIBUIÇÃO':'11/04/2025','TEMPO EM MESES':'11',ESTADO:'GO',LOCALIZADOR:'Clertan',CONTATO:'62 98539-6042','REGIÃO ATENDIDA':'Goiânia/GO','ULTIMA PASSAGEM':'São Paulo/SP','DATA PASSAGEM':'22/01/2026','LOCALIZADOR 2':'Jurídicos Já','VALOR DO LOCALIZADOR':'R$ 6.200,00','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Liminar deferida. Aguardando expedição do mandado','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'4321807','LITIGATION ID':'862107',CONTRATO:'2913186302','CONTATO MEDIAÇÃO?':'','NOME':'AGRO BOA ESPERANCA LTDA',DOCUMENTO:'45.214.062/0001-34',GARANTIA:'Marca: VOLVO, Modelo: VM 330 6X4R, Ano: 2022/2022, Cor: BRANCA, RENAVAM: 01342283713, CHASSI: 93KK0S1D9NE186045','TIPO DE GARANTIA':'Caminhão',PLACA:'ROQ6E61',PROCESSO:'0801351-45.2026.8.10.0022','DATA DA DISTRIBUIÇÃO':'03/03/2026','TEMPO EM MESES':'0',ESTADO:'MA',LOCALIZADOR:'Darlan',CONTATO:'99 99113-0015','REGIÃO ATENDIDA':'Açailândia/MA','ULTIMA PASSAGEM':'','DATA PASSAGEM':'','LOCALIZADOR 2':'','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Liminar deferida. Aguardando expedição do mandado','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'3525443','LITIGATION ID':'702637',CONTRATO:'2913127500','CONTATO MEDIAÇÃO?':'','NOME':'AGRO SAFRA COMERCIO E TRANSPORTES LTDA',DOCUMENTO:'10.926.390/0001-89',GARANTIA:'Marca: SR, Modelo: RANDON SR CA 1ED3E, Ano: 2022/2023, Cor: PRETA, RENAVAM: 01321006281, CHASSI: 9ADG1354NPM510048','TIPO DE GARANTIA':'SR',PLACA:'RXS0F86',PROCESSO:'5010287-77.2024.8.24.0930','DATA DA DISTRIBUIÇÃO':'06/02/2024','TEMPO EM MESES':'25',ESTADO:'SC',LOCALIZADOR:'Jurídicos Já',CONTATO:'31 97177-0503','REGIÃO ATENDIDA':'Brasil','ULTIMA PASSAGEM':'Caieiras/SP','DATA PASSAGEM':'23/09/2024','LOCALIZADOR 2':'Fabio SM','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Prazo em curso para se manifestar sobre a pesquisa de endereços','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'3525443','LITIGATION ID':'702637',CONTRATO:'2913127500','CONTATO MEDIAÇÃO?':'','NOME':'AGRO SAFRA COMERCIO E TRANSPORTES LTDA',DOCUMENTO:'10.926.390/0001-89',GARANTIA:'Marca: SR, Modelo: RANDON SR CA 1ED3E, Ano: 2022/2023, Cor: PRETA, CHASSI: 9ADG1354NPM509740','TIPO DE GARANTIA':'SR',PLACA:'RYD0F46',PROCESSO:'5010287-77.2024.8.24.0930','DATA DA DISTRIBUIÇÃO':'06/02/2024','TEMPO EM MESES':'25',ESTADO:'SC',LOCALIZADOR:'Felipe',CONTATO:'49 99978-0981','REGIÃO ATENDIDA':'Guaraciaba/SC','ULTIMA PASSAGEM':'São Miguel do Oeste/SC','DATA PASSAGEM':'13/05/2024','LOCALIZADOR 2':'','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Acordo descumprido. Requerida a retomada da ação em 24/05','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'3617187','LITIGATION ID':'3604419',CONTRATO:'2913551515','CONTATO MEDIAÇÃO?':'','NOME':'AGRO SAFRA COMERCIO E TRANSPORTES LTDA',DOCUMENTO:'10.926.390/0001-89',GARANTIA:'Marca: FIAT, Modelo: TORO RANCH AT9 4X4, Ano: 2022/2023, Cor: PRATA','TIPO DE GARANTIA':'Veículo',PLACA:'RYF2B08',PROCESSO:'5048797-62.2024.8.24.0930','DATA DA DISTRIBUIÇÃO':'22/05/2024','TEMPO EM MESES':'22',ESTADO:'SC',LOCALIZADOR:'Fabio',CONTATO:'62 8141-3772','REGIÃO ATENDIDA':'Brasil','ULTIMA PASSAGEM':'Santo Antonio do Sudoeste/PR','DATA PASSAGEM':'15/02/2024','LOCALIZADOR 2':'Mauri','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Aguardando apreciação do pedido liminar','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+  {Caso:'3501556','LITIGATION ID':'698653',CONTRATO:'246081925','CONTATO MEDIAÇÃO?':'','NOME':'ALIANCA EXP.TRANSP. RODOVIARIO LTDA ME',DOCUMENTO:'22.939.519/0002-53',GARANTIA:'Marca: VW, Modelo: 28.460 METEOR 6X2, Ano: 2021/2022, Cor: BRANCA','TIPO DE GARANTIA':'Caminhão',PLACA:'RLF2D76',PROCESSO:'5002370-07.2024.8.24.0930','DATA DA DISTRIBUIÇÃO':'12/01/2024','TEMPO EM MESES':'26',ESTADO:'SC',LOCALIZADOR:'Jurídicos Já',CONTATO:'31 97177-0503','REGIÃO ATENDIDA':'Brasil','ULTIMA PASSAGEM':'Criciúma/SC','DATA PASSAGEM':'12/11/2025','LOCALIZADOR 2':'Mauri','VALOR DO LOCALIZADOR':'','STATUS DO CONTRATO':'Ativo','STATUS PROCESSUAL':'Acordo descumprido. Requerida a retomada','MANDADO EXPEDIDO':'Não','REQUERIMENTO DISTRIBUIDO':'Não','DADOS REQUERIMENTO':'','NOME DO OJ':'','CHANCES DE LOCALIZAÇÃO':'Possível'},
+];
+
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function csvToRows(text) {
+  const lines = text.split('\n');
+  const result = [];
+  for (let line of lines) {
+    const row = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { row.push(cur.trim()); cur = ''; }
+      else { cur += c; }
+    }
+    row.push(cur.trim());
+    result.push(row);
+  }
+  return result;
+}
+
+function parseCSV(text) {
+  const rows = csvToRows(text);
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  const data = [];
+  for (let i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][4]) continue;
+    const obj = {};
+    headers.forEach((h, idx) => {
+      obj[h] = (rows[i][idx] || '').replace(/\u00AD/g,'').trim();
+    });
+    data.push(obj);
+  }
+  return data;
+}
+
+async function syncSheet() {
+  const btn = document.getElementById('syncBtn');
+  btn.classList.add('loading');
+  btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="animation:spin 0.8s linear infinite"><path d="M14 8a6 6 0 1 1-1.5-4M14 2v4h-4"/></svg> Sincronizando...`;
+  document.getElementById('loaderOverlay').classList.add('show');
+
+  try {
+    const res = await fetch(SHEET_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const parsed = parseCSV(text);
+    if (parsed.length > 0) {
+      allData = parsed;
+      lastSyncTime = new Date();
+      localStorage.setItem('loc_data', JSON.stringify(allData));
+      localStorage.setItem('loc_sync', lastSyncTime.toISOString());
+      renderEstados();
+      applyFilters();
+      showToast('Planilha sincronizada — ' + allData.length + ' registros', 'ok');
+    } else {
+      throw new Error('Sem dados');
+    }
+  } catch(e) {
+    // Tenta cache local
+    const cached = localStorage.getItem('loc_data');
+    if (cached && allData.length === 0) {
+      allData = JSON.parse(cached);
+      const cachedSync = localStorage.getItem('loc_sync');
+      if (cachedSync) lastSyncTime = new Date(cachedSync);
+      renderEstados();
+      applyFilters();
+      showToast('Sem conexão — usando cache local', 'err');
+    } else {
+      showToast('Sem conexão — usando dados de amostra', 'err');
+    }
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 8a6 6 0 1 1-1.5-4M14 2v4h-4"/></svg> Sincronizar`;
+    document.getElementById('loaderOverlay').classList.remove('show');
+    updateLastSync();
+  }
+}
+
+function updateLastSync() {
+  const el = document.getElementById('lastSync');
+  if (lastSyncTime) {
+    el.textContent = 'sync: ' + lastSyncTime.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+  }
+}
+
+function renderEstados() {
+  const sel = document.getElementById('estadoSelect');
+  const estados = [...new Set(allData.map(r => r['ESTADO']).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">UF</option>' + estados.map(e => `<option value="${e}">${e}</option>`).join('');
+}
+
+function renderKPIs() {
+  document.getElementById('kTotal').textContent = allData.length;
+  document.getElementById('kAcordo').textContent = allData.filter(r => (r['STATUS PROCESSUAL']||'').toLowerCase().includes('acordo descumprido')).length;
+  document.getElementById('kMandado').textContent = allData.filter(r => (r['MANDADO EXPEDIDO']||'').toLowerCase() === 'sim').length;
+  document.getElementById('kMediacao').textContent = allData.filter(r => (r['CONTATO MEDIAÇÃO?']||'').toLowerCase() === 'sim').length;
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.chip[data-filter]').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === f);
+  });
+  applyFilters();
+}
+
+function applyFilters() {
+  const search = (document.getElementById('searchInput').value || '').toLowerCase();
+  const estado = document.getElementById('estadoSelect').value;
+
+  filteredData = allData.filter(row => {
+    const sp = (row['STATUS PROCESSUAL'] || '').toLowerCase();
+    const med = (row['CONTATO MEDIAÇÃO?'] || '').toLowerCase();
+    const mand = (row['MANDADO EXPEDIDO'] || '').toLowerCase();
+
+    if (activeFilter === 'acordo' && !sp.includes('acordo descumprido')) return false;
+    if (activeFilter === 'mandado' && mand !== 'sim') return false;
+    if (activeFilter === 'liminar' && !sp.includes('liminar')) return false;
+    if (activeFilter === 'mediacao' && med !== 'sim') return false;
+    if (activeFilter === 'aguardando' && !sp.includes('aguardando')) return false;
+    if (estado && row['ESTADO'] !== estado) return false;
+    if (search) {
+      const fields = [row['NOME'], row['PLACA'], row['Caso'], row['DOCUMENTO'], row['PROCESSO'], row['LOCALIZADOR'], row['LITIGATION ID']];
+      if (!fields.some(f => (f||'').toLowerCase().includes(search))) return false;
+    }
+    return true;
+  });
+
+  renderCards();
+}
+
+function cardBorderClass(row) {
+  const sp = (row['STATUS PROCESSUAL'] || '').toLowerCase();
+  if (sp.includes('acordo descumprido')) return 'card-critico';
+  if (sp.includes('liminar')) return 'card-liminar';
+  if ((row['MANDADO EXPEDIDO']||'').toLowerCase() === 'sim') return 'card-mandado';
+  return '';
+}
+
+function badgeInfo(row) {
+  const sp = (row['STATUS PROCESSUAL'] || '').toLowerCase();
+  const sc = (row['STATUS DO CONTRATO'] || '');
+  if (sp.includes('acordo descumprido')) return { cls: 'badge-critico', label: 'Crítico' };
+  if (sc.toLowerCase() === 'encerrado') return { cls: 'badge-encerrado', label: 'Encerrado' };
+  return { cls: 'badge-ativo', label: 'Ativo' };
+}
+
+function renderCards() {
+  const list = document.getElementById('cardList');
+  const count = filteredData.length;
+  document.getElementById('resultsCount').innerHTML = `<span>${count}</span> caso${count !== 1 ? 's' : ''} encontrado${count !== 1 ? 's' : ''}`;
+
+  if (count === 0) {
+    list.innerHTML = '<div class="empty-state">// nenhum caso encontrado<br>tente outros filtros ou termos de busca</div>';
+    return;
+  }
+
+  list.innerHTML = filteredData.map((row, idx) => {
+    const border = cardBorderClass(row);
+    const badge = badgeInfo(row);
+    const mandado = row['MANDADO EXPEDIDO'] || 'Não';
+    const chances = row['CHANCES DE LOCALIZAÇÃO'] || 'Possível';
+    const mediacao = (row['CONTATO MEDIAÇÃO?'] || '').toLowerCase() === 'sim';
+    const tipo = row['TIPO DE GARANTIA'] || '';
+    const ult = row['ULTIMA PASSAGEM'];
+    const dtPassagem = row['DATA PASSAGEM'];
+
+    return `<div class="case-card ${border}" onclick="showDetail(${idx})">
+      <div class="card-top">
+        <div class="card-name">${esc(row['NOME'] || '—')}</div>
+        <span class="badge ${badge.cls}">${badge.label}</span>
+      </div>
+      <div class="card-meta">
+        ${row['PLACA'] ? `<span class="placa-tag">${esc(row['PLACA'])}</span>` : ''}
+        ${tipo ? `<span class="meta-pill"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="12" height="8" rx="1"/><path d="M5 5V4a3 3 0 0 1 6 0v1"/></svg>${esc(tipo)}</span>` : ''}
+        ${row['ESTADO'] ? `<span class="meta-pill"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="7" r="2.5"/><path d="M8 1.5C5.015 1.5 2.5 4.015 2.5 7c0 4.125 5.5 8 5.5 8s5.5-3.875 5.5-8c0-2.985-2.515-5.5-5.5-5.5z"/></svg>${esc(row['ESTADO'])}</span>` : ''}
+        ${row['TEMPO EM MESES'] ? `<span class="meta-pill"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>${esc(row['TEMPO EM MESES'])} meses</span>` : ''}
+      </div>
+      ${ult ? `<div class="passagem-row">Última passagem: <strong>${esc(ult)}</strong>${dtPassagem ? ` · ${esc(dtPassagem)}` : ''}</div>` : ''}
+      <div class="card-status">
+        ${esc(row['STATUS PROCESSUAL'] || '—')}
+        <div class="status-tags">
+          <span class="stag ${mandado.toLowerCase()==='sim'?'stag-mandado-sim':'stag-mandado-nao'}">Mandado: ${esc(mandado)}</span>
+          <span class="stag stag-chances">${esc(chances)}</span>
+          ${mediacao ? `<span class="stag stag-mediacao">Mediação</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(idx) {
+  const row = filteredData[idx];
+  const badge = badgeInfo(row);
+  const sp = (row['STATUS PROCESSUAL'] || '').toLowerCase();
+  const statusBoxClass = sp.includes('acordo descumprido') ? 'status-critico' : sp.includes('liminar') ? 'status-liminar' : '';
+
+  document.getElementById('detailBadge').innerHTML = `<span class="badge ${badge.cls}">${badge.label}</span>`;
+
+  const body = document.getElementById('detailBody');
+  body.innerHTML = `
+    <div class="detail-name">${esc(row['NOME'] || '—')}</div>
+    <div class="detail-doc">${esc(row['DOCUMENTO'] || '—')}</div>
+
+    <div class="status-box ${statusBoxClass}">
+      <div class="status-box-label">Status processual</div>
+      <div class="status-box-text">${esc(row['STATUS PROCESSUAL'] || '—')}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Identificação</div>
+      ${dr('Caso', row['Caso'], 'mono')}
+      ${dr('Litigation ID', row['LITIGATION ID'], 'mono')}
+      ${dr('Contrato', row['CONTRATO'], 'mono')}
+      ${dr('Processo', row['PROCESSO'], 'mono highlight')}
+      ${dr('Distribuição', row['DATA DA DISTRIBUIÇÃO'])}
+      ${dr('Tempo em meses', row['TEMPO EM MESES'] ? row['TEMPO EM MESES'] + ' meses' : '')}
+      ${dr('Estado', row['ESTADO'])}
+      ${dr('Contato mediação', row['CONTATO MEDIAÇÃO?'] || 'Não')}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Garantia</div>
+      ${row['PLACA'] ? `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="placa-tag" style="font-size:14px">${esc(row['PLACA'])}</span><span style="font-size:12px;color:var(--text3)">${esc(row['TIPO DE GARANTIA']||'')}</span></div>` : ''}
+      <div class="garantia-box">${esc(row['GARANTIA'] || '—')}</div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Localizadores</div>
+      ${dr('Localizador 1', row['LOCALIZADOR'])}
+      ${dr('Contato 1', row['CONTATO'])}
+      ${dr('Região 1', row['REGIÃO ATENDIDA'])}
+      ${dr('Última passagem', row['ULTIMA PASSAGEM'] ? row['ULTIMA PASSAGEM'] + (row['DATA PASSAGEM'] ? ' · ' + row['DATA PASSAGEM'] : '') : '')}
+      ${dr('Localizador 2', row['LOCALIZADOR 2'])}
+      ${dr('Valor localizador', row['VALOR DO LOCALIZADOR'])}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Ação / Mandado</div>
+      ${dr('Status contrato', row['STATUS DO CONTRATO'])}
+      ${dr('Mandado expedido', row['MANDADO EXPEDIDO'] || 'Não')}
+      ${dr('Requerimento dist.', row['REQUERIMENTO DISTRIBUIDO'])}
+      ${dr('Dados requerimento', row['DADOS REQUERIMENTO'])}
+      ${dr('Data expedição mandado', row['DATA DA EXPEDICAO DO MANDADO'])}
+      ${dr('Nome do OJ', row['NOME DO OJ'])}
+      ${dr('Chances localização', row['CHANCES DE LOCALIZAÇÃO'])}
+    </div>
+
+    <a class="edit-link" href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M11 2l3 3-8 8H3v-3L11 2z"/>
+      </svg>
+      Abrir e editar na planilha
+    </a>
+  `;
+
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('detailPanel').scrollTop = 0;
+}
+
+function dr(label, value, cls) {
+  if (!value || value.trim() === '') return '';
+  return `<div class="detail-row"><span class="dl">${esc(label)}</span><span class="dv ${cls||''}">${esc(value)}</span></div>`;
+}
+
+function closeDetail() {
+  document.getElementById('detailPanel').classList.remove('open');
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type === 'ok' ? ' toast-ok' : type === 'err' ? ' toast-err' : '');
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ── Init ──
+function init() {
+  // Tenta cache local primeiro
+  const cached = localStorage.getItem('loc_data');
+  if (cached) {
+    try {
+      allData = JSON.parse(cached);
+      const cachedSync = localStorage.getItem('loc_sync');
+      if (cachedSync) lastSyncTime = new Date(cachedSync);
+    } catch(e) { allData = SAMPLE_DATA; }
+  } else {
+    allData = SAMPLE_DATA;
+  }
+  renderKPIs();
+  renderEstados();
+  applyFilters();
+  updateLastSync();
+
+  // Auto-sync ao abrir
+  syncSheet();
+}
+
+init();
+</script>
+</body>
+</html>
